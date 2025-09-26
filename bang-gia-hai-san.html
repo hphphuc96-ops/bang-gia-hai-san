@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bảng Giá Hải Sản Tươi Sống</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Sand -->
+    <!-- Application Structure Plan: The application uses a single-page, multi-section layout with a sticky top navigation for quick access to categories (Fresh Seafood, Shellfish, Sale Items, Cooking Services). This is more user-friendly than a long, unorganized list. Product information is displayed in a responsive grid of cards for better readability on all devices. An interactive bar chart is included to allow users to visually compare prices between different seafood types, transforming a static price list into an interactive tool for informed decision-making. A new AI Recipe Advisor section is added, allowing users to generate specific recipes for any listed seafood product, enhancing engagement and utility. -->
+    <!-- Visualization & Content Choices: 
+    - Main Price List: Report data is organized into HTML/Tailwind cards instead of a plain table. Goal: Organize/Inform. Interaction: Browsing/scrolling, clicking a button to trigger the AI Advisor. Justification: Cards are more visually appealing and mobile-friendly.
+    - Price Comparison: A dynamic horizontal bar chart from Chart.js is used to compare base prices of selected seafood categories. Goal: Compare. Interaction: Users can select categories via buttons to update the chart dynamically. Justification: A bar chart is the most effective visualization for comparing distinct items. Library: Chart.js (Canvas).
+    - AI Recipe Advisor: Uses the Gemini API (LLM) to generate structured JSON recipes for selected seafood. Goal: Inform/Engage. Interaction: Button click initiates API call; results display in a dedicated formatted output area. Justification: Adds high-value utility to the price list. Method: Vanilla JS, Fetch API, Structured JSON output.
+    - Navigation: A sticky navigation bar links to content sections. Goal: Organize. Interaction: Clicking scrolls the user to the relevant section. Justification: Improves usability on a long page. Method: Vanilla JS with scrollIntoView.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FFFBF5;
+            color: #4A4A4A;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 400px;
+            max-height: 50vh;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 500px;
+            }
+        }
+        .nav-link {
+            transition: all 0.3s;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: #0369A1;
+            border-bottom-color: #0369A1;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <h1 class="text-xl md:text-2xl font-bold text-sky-800">🌊 Bảng Giá Hải Sản</h1>
+                <div class="hidden md:block">
+                    <nav id="desktop-nav" class="flex space-x-4">
+                        <a href="#tuoi-song" class="nav-link text-gray-600 font-medium py-2 border-b-2 border-transparent">Tươi Sống</a>
+                        <a href="#oc-so" class="nav-link text-gray-600 font-medium py-2 border-b-2 border-transparent">Ốc & Sò</a>
+                        <a href="#so-sanh" class="nav-link text-gray-600 font-medium py-2 border-b-2 border-transparent">So Sánh Giá</a>
+                        <a href="#ai-advisor" class="nav-link text-gray-600 font-medium py-2 border-b-2 border-transparent">AI Món Ngon</a>
+                        <a href="#hang-ngop" class="nav-link text-gray-600 font-medium py-2 border-b-2 border-transparent">Hàng Ngộp</a>
+                        <a href="#che-bien" class="nav-link text-gray-600 font-medium py-2 border-b-2 border-transparent">Chế Biến</a>
+                    </nav>
+                </div>
+                <a href="tel:0867200891" class="bg-sky-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-sky-700 transition duration-300 text-sm">Gọi Ngay</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+        
+        <section id="tuoi-song" class="mb-16 scroll-mt-20">
+            <h2 class="text-3xl font-bold text-center mb-2 text-sky-900">Hải Sản Tươi Sống</h2>
+            <p class="text-center text-lg text-gray-600 mb-10">Giá niêm yết được tính trên đơn vị 1kg. Vui lòng chọn loại và kích cỡ phù hợp với nhu cầu của bạn. Nhấn vào nút Gợi ý Món ăn ✨ để khám phá công thức độc đáo từ AI!</p>
+            <div id="fresh-seafood-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            </div>
+        </section>
+
+        <section id="oc-so" class="mb-16 scroll-mt-20">
+            <h2 class="text-3xl font-bold text-center mb-2 text-sky-900">Nghêu, Sò & Ốc</h2>
+            <p class="text-center text-lg text-gray-600 mb-10">Đa dạng các loại nghêu, sò, ốc tươi ngon cho bữa ăn thêm phong phú. Nhấn Gợi ý Món ăn ✨ để AI gợi ý công thức.</p>
+            <div id="shellfish-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            </div>
+        </section>
+
+        <section id="so-sanh" class="mb-16 scroll-mt-20 bg-white p-6 rounded-2xl shadow-lg">
+            <h2 class="text-3xl font-bold text-center mb-2 text-sky-900">So Sánh Giá Trực Quan</h2>
+            <p class="text-center text-lg text-gray-600 mb-8">Chọn các loại hải sản để xem biểu đồ so sánh giá, giúp bạn đưa ra lựa chọn kinh tế nhất. Biểu đồ hiển thị giá thấp nhất cho mỗi loại.</p>
+            <div class="flex flex-wrap justify-center gap-2 mb-8" id="chart-controls">
+            </div>
+            <div class="chart-container">
+                <canvas id="priceComparisonChart"></canvas>
+            </div>
+        </section>
+
+        <section id="ai-advisor" class="mb-16 scroll-mt-20">
+            <h2 class="text-3xl font-bold text-center mb-2 text-pink-600">🤖 Tư Vấn Món Ngon (Gemini AI)</h2>
+            <p class="text-center text-lg text-gray-600 mb-10">Sử dụng trí tuệ nhân tạo để nhận ngay một công thức nấu nướng chi tiết. Đừng ngần ngại thử những món mới!</p>
+            
+            <div id="recipe-loader" class="text-center py-10 hidden">
+                <div class="animate-spin inline-block w-8 h-8 border-4 border-pink-500 border-t-transparent rounded-full"></div>
+                <p class="mt-3 text-pink-600 font-medium">Đang tạo công thức độc đáo... Vui lòng chờ giây lát.</p>
+            </div>
+
+            <div id="recipe-output" class="min-h-[200px] flex items-center justify-center">
+                <p class="text-gray-500 italic">Công thức sẽ xuất hiện tại đây sau khi bạn chọn một món hải sản.</p>
+            </div>
+        </section>
+
+        <section id="hang-ngop" class="mb-16 scroll-mt-20">
+            <h2 class="text-3xl font-bold text-center mb-2 text-orange-600">💥 Hàng Ngộp Vớt Hồ</h2>
+            <p class="text-center text-lg text-gray-600 mb-10">Giá tốt bất ngờ với số lượng có hạn. Cơ hội thưởng thức hải sản ngon với chi phí tiết kiệm.</p>
+            <div id="sale-seafood-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            </div>
+        </section>
+        
+        <section id="che-bien" class="mb-16 scroll-mt-20">
+            <h2 class="text-3xl font-bold text-center mb-2 text-green-800">🌶️ Dịch Vụ Chế Biến</h2>
+            <p class="text-center text-lg text-gray-600 mb-10">Chúng tôi cung cấp dịch vụ chế biến tại chỗ theo yêu cầu. Phụ thu được tính trên 1kg hải sản.</p>
+            <div id="cooking-services-grid" class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-sky-900 text-white py-10">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <h3 class="text-2xl font-bold mb-4">Liên Hệ Đặt Hàng</h3>
+            <p class="text-lg mb-2">Để được tư vấn và đặt hàng nhanh nhất, vui lòng liên hệ:</p>
+            <div class="flex justify-center items-center space-x-6 text-xl font-semibold">
+                <span>📞 Điện thoại: <a href="tel:0867200891" class="hover:underline">0867200891</a></span>
+                <span>💬 Zalo: <a href="https://zalo.me/0779795095" target="_blank" class="hover:underline">0779795095</a></span>
+            </div>
+            <p class="mt-6 text-sky-200">Hân hạnh được phục vụ quý khách!</p>
+        </div>
+    </footer>
+
+    <script>
+        const seafoodData = {
+            fresh: [
+                { name: "🦀 Ghẹ Xanh", items: [{ size: "Size Lớn (3-4 con)", price: 450000 }, { size: "Size (5 con)", price: 430000 }, { size: "Size (5-6 con)", price: 350000 }, { size: "Size (7-8 con)", price: 280000 }, { size: "Size (9-10 con)", price: 250000 }, { size: "Càng Ghẹ", price: 310000 }] },
+                { name: "🦀 Ghẹ Đỏ", items: [{ size: "Size (4-5 con)", price: 290000 }] },
+                { name: "🦀 Cua Thịt", items: [{ size: "Size Cồ (500–700g/con)", price: 350000 }, { size: "Size Lớn (3 con)", price: 310000 }, { size: "Size Trung (4 con)", price: 280000 }, { size: "Size Nhỏ (5–6 con)", price: 230000 }, { size: "Cua 80% Thịt (3-4 con)", price: 190000 }] },
+                { name: "🦀 Cua Gạch", items: [{ size: "Size Cồ (3 con)", price: 450000 }, { size: "Size Lớn (4 con)", price: 380000 }, { size: "Cua 80% Gạch", price: 280000 }] },
+                { name: "🦐 Tôm Sú", items: [{ size: "Size (26–28 con)", price: 350000 }] },
+                { name: "🦐 Tôm Tích", items: [{ size: "Size (7-9 con)", price: 880000 }] },
+                { name: "🦞 Tôm Hùm Xanh", items: [{ size: "Size (3 con)", price: 830000 }, { size: "Size (4 con)", price: 810000 }] },
+                { name: "🦞 Tôm Hùm Bông", items: [{ size: "Size (350g-450g/con)", price: 980000 }] },
+                { name: "🦐 Tôm Càng Xanh", items: [{ size: "Càng lớn (7-8 con)", price: 350000 }, { size: "Càng sen/nhỏ (9–10 con)", price: 360000 }, { size: "Càng sen/nhỏ (11–12 con)", price: 330000 }, { size: "Càng sen/nhỏ (13-14 con)", price: 290000 }] },
+                { name: "🐙 Mực & Bạch tuộc", items: [{ size: "Bạch tuộc sống", price: 330000 }, { size: "Mực lá làm sạch (600g–1kg/con)", price: 290000 }, { size: "Mực ống (11–12 con)", price: 310000 }, { size: "Mực trứng lớn (11–12 con)", price: 360000 }, { size: "Mực trứng nhỏ (22–25 con)", price: 230000 }] },
+                { name: "🌞 Khô Mực", items: [{ size: "Size (7-8 con)", price: 1130000 }] },
+                { name: "🐟 Cá Mú", items: [{ size: "1.2kg – 1.5kg/con", price: 250000 }] },
+            ],
+            shellfish: [
+                { name: "🐚 Sò Huyết", items: [{ size: "12–20 con", price: 270000 }] },
+                { name: "🐚 Sò Lụa Đỏ", items: [{ size: "N/A", price: 220000 }] },
+                { name: "🐚 Sò Dương", items: [{ size: "5-7 con", price: 310000 }, { size: "10–11 con", price: 280000 }] },
+                { name: "🐚 Sò Lông Nhung", items: [{ size: "16–20 con", price: 190000 }, { size: "25 con", price: 150000 }] },
+                { name: "🐚 Sò Dẹo", items: [{ size: "N/A", price: 150000 }] },
+                { name: "🐚 Sò Tộ Cồ", items: [{ size: "3-4 con", price: 210000 }] },
+                { name: "🐚 Nghao Hai Còi", items: [{ size: "30 con", price: 290000 }] },
+                { name: "🐚 Nghao Sần", items: [{ size: "Mini", price: 150000 }] },
+                { name: "🐚 Nghao Tròn", items: [{ size: "N/A", price: 150000 }] },
+                { name: "🐚 Nghao Gò Công", items: [{ size: "30-35 con, mập, không cát", price: 110000 }] },
+                { name: "🐚 Nghao Biển", items: [{ size: "N/A", price: 280000 }] },
+                { name: "🐌 Ốc Hương", items: [{ size: "Size 60 con", price: 500000 }, { size: "Size 80 con", price: 370000 }, { size: "Size 100 con", price: 310000 }] },
+                { name: "🐌 Ốc Miệng Rộng", items: [{ size: "N/A", price: 280000 }] },
+                { name: "🐌 Ốc Giác Vàng", items: [{ size: "N/A", price: 310000 }] },
+            ],
+            sale: [
+                { name: "Bạch tuộc", price: 180000 }, { name: "Ghẹ", price: 140000 }, { name: "Tôm hùm", price: 530000 }, { name: "Tôm càng", price: 170000 }, { name: "Tôm sú", price: 180000 }, { name: "Sò dương", price: 130000 }, { name: "Cá mú", price: 130000 }
+            ],
+            cooking: [
+                { category: "Hấp", items: [{ name: "Hấp thường / hành gừng / bia", price: 30000 }, { name: "Hấp thái", price: 40000 }, { name: "Hấp bơ bắp", price: 70000 }] },
+                { category: "Xào", items: [{ name: "Xào bơ tỏi / me / rang muối / cháy tỏi", price: 50000 }] },
+                { category: "Nướng", items: [{ name: "Nướng mọi", price: 30000 }, { name: "Nướng muối ớt / mỡ hành", price: 50000 }, { name: "Nướng sa tế", price: 60000 }, { name: "Nướng phô mai", price: 80000 }] },
+                { category: "Sốt", items: [{ name: "Sốt trứng muối / hoàng kim", price: 80000 }] },
+                { category: "Nhúng", items: [{ name: "Nhúng mẻ", price: 70000 }, { name: "Nhúng dấm", price: 90000 }] },
+                { category: "Món Lẩu", items: [{ name: "Lẩu hải sản / thái (gồm nước, rau, bún)", price: 150000 }] },
+            ]
+        };
+
+        const formatCurrency = (value) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
+
+        function createRecipeButton(productName) {
+            const cleanedName = productName.replace(/🦀|🦐|🦞|🐙|🌞|🐟|🐚|🐌/g, '').trim();
+            return `
+                <button onclick="generateRecipe('${cleanedName}')" class="w-full mt-3 flex items-center justify-center space-x-2 bg-pink-500 text-white py-2 rounded-lg font-semibold hover:bg-pink-600 transition duration-300 shadow-md">
+                    <span>Gợi ý Món ăn ✨</span>
+                </button>
+            `;
+        }
+
+        function createProductCard(product) {
+            const itemsHtml = product.items.map(item => `
+                <div class="flex justify-between items-baseline py-2 border-b border-dashed border-gray-200 last:border-b-0">
+                    <span class="text-sm text-gray-600">${item.size}</span>
+                    <span class="font-semibold text-sky-700">${formatCurrency(item.price)}</span>
+                </div>
+            `).join('');
+            
+            const recipeButton = createRecipeButton(product.name);
+
+            return `
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden transition-transform duration-300 hover:scale-105 hover:shadow-2xl">
+                    <div class="p-5">
+                        <h3 class="text-xl font-bold mb-3 text-gray-800">${product.name}</h3>
+                        <div class="space-y-1">${itemsHtml}</div>
+                        ${recipeButton}
+                    </div>
+                </div>
+            `;
+        }
+
+        function createSaleCard(item) {
+            return `
+                <div class="bg-white rounded-xl shadow-lg p-5 text-center transition-transform duration-300 hover:scale-105 hover:shadow-2xl">
+                    <h3 class="text-xl font-bold text-orange-600">${item.name}</h3>
+                    <p class="text-2xl font-bold text-gray-800 mt-2">${formatCurrency(item.price)}<span class="text-base font-normal">/kg</span></p>
+                </div>
+            `;
+        }
+        
+        function createCookingCard(service) {
+            const itemsHtml = service.items.map(item => `
+                 <div class="flex justify-between items-center py-2 border-b border-dashed border-gray-200 last:border-b-0">
+                    <span class="text-sm text-gray-600">${item.name}</span>
+                    <span class="font-semibold text-green-700">${formatCurrency(item.price)}</span>
+                </div>
+            `).join('');
+            return `
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                    <div class="p-5">
+                         <h3 class="text-xl font-bold mb-3 text-gray-800">${service.category}</h3>
+                        <div class="space-y-1">${itemsHtml}</div>
+                    </div>
+                </div>
+            `
+        }
+
+        document.getElementById('fresh-seafood-grid').innerHTML = seafoodData.fresh.map(createProductCard).join('');
+        document.getElementById('shellfish-grid').innerHTML = seafoodData.shellfish.map(createProductCard).join('');
+        document.getElementById('sale-seafood-grid').innerHTML = seafoodData.sale.map(createSaleCard).join('');
+        document.getElementById('cooking-services-grid').innerHTML = seafoodData.cooking.map(createCookingCard).join('');
+
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const targetId = this.getAttribute('href');
+                document.querySelector(targetId).scrollIntoView({ behavior: 'smooth' });
+            });
+        });
+
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.nav-link');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 80) {
+                    current = section.getAttribute('id');
+                }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href') === `#${current}`) {
+                    link.classList.add('active');
+                }
+            });
+        });
+
+        const ctx = document.getElementById('priceComparisonChart').getContext('2d');
+        let priceChart;
+        
+        const chartData = [...seafoodData.fresh, ...seafoodData.shellfish].map(item => ({
+            name: item.name.replace(/🦀|🦐|🦞|🐙|🌞|🐟|🐚|🐌/g, '').trim(),
+            price: Math.min(...item.items.map(i => i.price))
+        }));
+
+        const initialCategories = ['Ghẹ Xanh', 'Cua Thịt', 'Tôm Sú', 'Tôm Hùm Xanh', 'Cá Mú', 'Ốc Hương'];
+
+        function createChart(selectedItems) {
+            const filteredData = chartData.filter(d => selectedItems.includes(d.name));
+            
+            if (priceChart) {
+                priceChart.destroy();
+            }
+
+            priceChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: filteredData.map(d => d.name),
+                    datasets: [{
+                        label: 'Giá thấp nhất (VND/kg)',
+                        data: filteredData.map(d => d.price),
+                        backgroundColor: 'rgba(3, 105, 161, 0.7)',
+                        borderColor: 'rgba(3, 105, 161, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return formatCurrency(context.raw);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value, index, values) {
+                                    return value / 1000 + 'k';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        const chartControlsContainer = document.getElementById('chart-controls');
+        const uniqueCategories = [...new Set(chartData.map(item => item.name))];
+        
+        uniqueCategories.forEach(cat => {
+            const button = document.createElement('button');
+            button.textContent = cat;
+            button.dataset.category = cat;
+            const isActive = initialCategories.includes(cat);
+            button.className = `px-3 py-1 text-sm rounded-full transition-colors duration-200 ${isActive ? 'bg-sky-700 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}`;
+            button.onclick = () => {
+                button.classList.toggle('bg-sky-700');
+                button.classList.toggle('text-white');
+                button.classList.toggle('bg-gray-200');
+                button.classList.toggle('text-gray-700');
+                
+                const selected = Array.from(document.querySelectorAll('#chart-controls button.bg-sky-700')).map(b => b.dataset.category);
+                createChart(selected);
+            };
+            chartControlsContainer.appendChild(button);
+        });
+
+        createChart(initialCategories);
+
+        // --- GEMINI API INTEGRATION FOR RECIPE GENERATION ---
+
+        const API_KEY = ""; // Key provided by the runtime environment
+        const API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent";
+
+        const recipeSchema = {
+            type: "OBJECT",
+            properties: {
+                recipeName: { type: "STRING", description: "Tên món ăn hấp dẫn" },
+                mainIngredient: { type: "STRING", description: "Nguyên liệu chính" },
+                timeEstimate: { type: "STRING", description: "Thời gian nấu dự kiến (ví dụ: 30 phút)" },
+                ingredients: {
+                    type: "ARRAY",
+                    items: { type: "STRING" },
+                    description: "Danh sách nguyên liệu chi tiết"
+                },
+                instructions: {
+                    type: "ARRAY",
+                    items: { type: "STRING" },
+                    description: "Các bước thực hiện món ăn"
+                }
+            },
+            propertyOrdering: ["recipeName", "mainIngredient", "timeEstimate", "ingredients", "instructions"]
+        };
+        
+        async function fetchWithBackoff(url, options, maxRetries = 5) {
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response;
+                } catch (error) {
+                    if (i === maxRetries - 1) throw error; 
+                    const delay = Math.pow(2, i) * 1000 + Math.random() * 1000;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                }
+            }
+        }
+
+        async function generateRecipe(seafoodName) {
+            const loader = document.getElementById('recipe-loader');
+            const output = document.getElementById('recipe-output');
+            const advisorSection = document.getElementById('ai-advisor');
+            
+            output.innerHTML = '';
+            loader.classList.remove('hidden');
+            advisorSection.scrollIntoView({ behavior: 'smooth' });
+
+            const systemPrompt = "Bạn là một đầu bếp chuyên nghiệp tại Việt Nam. Hãy đề xuất một công thức món ăn hấp dẫn và chi tiết cho hải sản sau. Chỉ trả lời bằng tiếng Việt và tuân thủ định dạng JSON.";
+            const userQuery = `Gợi ý một món ăn ngon từ "${seafoodName}" (khoảng 1kg). Công thức phải bao gồm tên món, nguyên liệu chi tiết, thời gian nấu, và các bước thực hiện.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: recipeSchema
+                }
+            };
+
+            try {
+                const response = await fetchWithBackoff(`${API_URL}?key=${API_KEY}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const result = await response.json();
+                
+                let jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                
+                if (!jsonText) {
+                    output.innerHTML = `<p class="text-red-500 font-semibold p-6 bg-red-100 rounded-lg">❌ Lỗi: Không thể tạo công thức. Phản hồi từ AI không hợp lệ. Vui lòng thử lại.</p>`;
+                    return;
+                }
+
+                const recipe = JSON.parse(jsonText);
+                displayRecipe(recipe);
+
+            } catch (error) {
+                console.error("Gemini API Error:", error);
+                output.innerHTML = `<p class="text-red-500 font-semibold p-6 bg-red-100 rounded-lg">❌ Lỗi kết nối hoặc xử lý. Vui lòng thử lại sau.</p>`;
+            } finally {
+                loader.classList.add('hidden');
+            }
+        }
+
+        function displayRecipe(recipe) {
+            const output = document.getElementById('recipe-output');
+            
+            let ingredientsHtml = (recipe.ingredients || []).map(i => `<li>${i}</li>`).join('');
+            let instructionsHtml = (recipe.instructions || []).map((i, index) => `<li><span class="font-semibold text-pink-700">Bước ${index + 1}:</span> ${i}</li>`).join('');
+
+            output.innerHTML = `
+                <div class="bg-white p-6 md:p-8 rounded-xl shadow-2xl border-t-4 border-pink-500">
+                    <h3 class="text-3xl font-bold text-sky-800 mb-2">${recipe.recipeName}</h3>
+                    <p class="text-gray-600 mb-4 italic">Nguyên liệu chính: ${recipe.mainIngredient || 'Đang cập nhật'} | Thời gian ước tính: ${recipe.timeEstimate || 'N/A'}</p>
+                    
+                    <div class="grid md:grid-cols-2 gap-6 mt-6">
+                        <!-- Ingredients -->
+                        <div class="bg-pink-50 p-4 rounded-lg">
+                            <h4 class="text-xl font-bold text-pink-700 mb-3 flex items-center">
+                                <span class="mr-2">🍲</span> Nguyên Liệu
+                            </h4>
+                            <ul class="list-disc list-inside space-y-2 text-gray-700">${ingredientsHtml || '<li>Không có dữ liệu nguyên liệu.</li>'}</ul>
+                        </div>
+
+                        <!-- Instructions -->
+                        <div class="bg-pink-50 p-4 rounded-lg">
+                            <h4 class="text-xl font-bold text-pink-700 mb-3 flex items-center">
+                                <span class="mr-2">🔥</span> Các Bước Thực Hiện
+                            </h4>
+                            <ol class="list-decimal list-inside space-y-3 text-gray-700">${instructionsHtml || '<li>Không có dữ liệu hướng dẫn.</li>'}</ol>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+    </script>
+</body>
+</html>
